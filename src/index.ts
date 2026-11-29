@@ -370,9 +370,11 @@ async function jalankanMenuPengujian(): Promise<void> {
     console.log("2. Lihat Detail Gitar berdasarkan ID (Read Detail)");
     console.log("3. Ubah Data Gitar (Update)");
     console.log("4. Hapus Data Gitar (Delete)");
+    console.log("5. Cari Data Barang (Search)");
+    console.log("6. Beri Rating Barang (1-5 Bintang)");
     console.log("0. Keluar");
 
-    const pilihanMenu: string = (await tanya("Pilih menu (0-4): ")).trim();
+    const pilihanMenu: string = (await tanya("Pilih menu (0-6): ")).trim();
 
     // Seleksi kondisi switch untuk mengarahkan pilihan menu pengguna
     switch (pilihanMenu) {
@@ -387,6 +389,12 @@ async function jalankanMenuPengujian(): Promise<void> {
         break;
       case "4":
         await deleteGitar();
+        break;
+      case "5":
+        await cariDataGitar();
+        break;
+      case "6":
+        await beriRatingGitar();
         break;
       case "0": {
         // Menampilkan ringkasan akhir menggunakan perulangan for biasa sebelum keluar
@@ -417,10 +425,138 @@ async function jalankanMenuPengujian(): Promise<void> {
         break;
       }
       default:
-        console.log("[Error] Pilihan menu tidak valid! Silakan masukkan angka 0 sampai 4.");
+        console.log("[Error] Pilihan menu tidak valid! Silakan masukkan angka 0 sampai 6.");
         break;
     }
   }
+}
+
+// ============================================================================
+// BAGIAN 6: FITUR TAMBAHAN - SEARCH (CARI DATA BARANG)
+// ============================================================================
+
+// Fungsi untuk mencari gitar berdasarkan ID, nama, merek, atau kategori.
+// Pencarian tidak membedakan huruf besar dan huruf kecil.
+async function cariDataGitar(): Promise<void> {
+  console.log("\n=== CARI DATA BARANG (SEARCH) ===");
+
+  // Memeriksa apakah masih ada data gitar yang dapat dicari.
+  if (daftarGitar.length === 0) {
+    console.log("[Info] Data gitar masih kosong. Tidak ada barang yang dapat dicari.");
+    return;
+  }
+
+  // Meminta kata kunci pencarian dari pengguna.
+  const kataKunci: string = (await tanya("Masukkan ID, nama, merek, atau kategori gitar: "))
+    .trim()
+    .toLowerCase();
+
+  // Memastikan kata kunci tidak kosong.
+  if (kataKunci === "") {
+    console.log("[Peringatan] Kata kunci pencarian tidak boleh kosong.");
+    return;
+  }
+
+  // Menggunakan filter() untuk mengambil semua data yang cocok dengan kata kunci.
+  const hasilPencarian: Gitar[] = daftarGitar.filter((gitar: Gitar) =>
+    gitar.id.toLowerCase().includes(kataKunci) ||
+    gitar.nama.toLowerCase().includes(kataKunci) ||
+    gitar.merek.toLowerCase().includes(kataKunci) ||
+    gitar.kategori.toLowerCase().includes(kataKunci)
+  );
+
+  // Menampilkan hasil pencarian.
+  if (hasilPencarian.length === 0) {
+    console.log(`[Info] Tidak ditemukan barang dengan kata kunci "${kataKunci}".`);
+    return;
+  }
+
+  console.log(`\nDitemukan ${hasilPencarian.length} data gitar:`);
+  hasilPencarian.forEach((gitar: Gitar, index: number) => {
+    const labelStatus: string = gitar.tersedia ? "Tersedia" : "Habis";
+    console.log(
+      `${index + 1}. [${gitar.id}] ${gitar.nama} | Merek: ${gitar.merek} | Kategori: ${gitar.kategori} | Harga: Rp${gitar.harga.toLocaleString("id-ID")} | Stok: ${gitar.stok} unit | Status: ${labelStatus} | Rating: ${tampilkanRatingGitar(gitar)}`
+    );
+  });
+}
+
+// ============================================================================
+// BAGIAN 7: FITUR TAMBAHAN - RATING (PENILAIAN BARANG)
+// ============================================================================
+
+// Menyimpan kumpulan rating berdasarkan ID gitar.
+// Data rating dipisahkan dari daftarGitar agar struktur data program lama tidak berubah.
+// Setiap kali pengguna memberi rating, nilainya ditambahkan dan rata-rata diperbarui.
+const ratingGitar: Map<string, number[]> = new Map();
+
+// Fungsi untuk menampilkan rata-rata rating dalam bentuk bintang.
+function tampilkanRatingGitar(gitar: Gitar): string {
+  const daftarRating: number[] = ratingGitar.get(gitar.id) ?? [];
+
+  if (daftarRating.length === 0) {
+    return "Belum ada rating";
+  }
+
+  const totalRating: number = daftarRating.reduce(
+    (total: number, nilai: number) => total + nilai,
+    0
+  );
+  const rataRata: number = totalRating / daftarRating.length;
+  const jumlahBintang: number = Math.round(rataRata);
+  const bintang: string = "★".repeat(jumlahBintang) + "☆".repeat(5 - jumlahBintang);
+
+  return `${bintang} (${rataRata.toFixed(1)}/5 dari ${daftarRating.length} rating)`;
+}
+
+// Fungsi agar pengguna dapat memberikan rating 1 sampai 5 bintang pada gitar.
+async function beriRatingGitar(): Promise<void> {
+  console.log("\n=== BERIKAN RATING BARANG ===");
+
+  // Memeriksa apakah masih ada data gitar yang dapat diberi rating.
+  if (daftarGitar.length === 0) {
+    console.log("[Info] Data gitar masih kosong. Tidak ada barang yang dapat diberi rating.");
+    return;
+  }
+
+  // Menampilkan daftar gitar agar pengguna dapat melihat ID barang.
+  tampilkanRingkasanGitar();
+
+  // Meminta ID gitar yang ingin diberi rating.
+  const inputId: string = (await tanya("Masukkan ID gitar yang ingin diberi rating: ")).trim();
+
+  if (inputId === "") {
+    console.log("[Peringatan] ID gitar tidak boleh kosong.");
+    return;
+  }
+
+  // Memastikan ID gitar tersedia di dalam daftar.
+  const gitarDipilih: Gitar | undefined = cariGitarById(inputId);
+
+  if (gitarDipilih === undefined) {
+    console.log(`[Error] Gitar dengan ID "${inputId}" tidak ditemukan.`);
+    return;
+  }
+
+  console.log(`\nBarang dipilih: ${gitarDipilih.nama} (${gitarDipilih.id})`);
+  console.log(`Rating saat ini: ${tampilkanRatingGitar(gitarDipilih)}`);
+
+  // Meminta rating dan hanya menerima bilangan bulat 1 sampai 5.
+  const inputNilai: string = (await tanya("Berikan rating (1-5 bintang): ")).trim();
+
+  if (!/^[1-5]$/.test(inputNilai)) {
+    console.log("[Peringatan] Rating tidak valid. Masukkan angka 1, 2, 3, 4, atau 5.");
+    return;
+  }
+
+  const nilaiRating: number = Number(inputNilai);
+  const daftarRating: number[] = ratingGitar.get(gitarDipilih.id) ?? [];
+
+  // Menambahkan rating baru ke daftar rating gitar yang dipilih.
+  daftarRating.push(nilaiRating);
+  ratingGitar.set(gitarDipilih.id, daftarRating);
+
+  console.log(`[Sukses] Rating ${nilaiRating} bintang berhasil diberikan untuk ${gitarDipilih.nama}.`);
+  console.log(`Rating terbaru: ${tampilkanRatingGitar(gitarDipilih)}`);
 }
 
 // Memanggil fungsi menu utama untuk memulai program
