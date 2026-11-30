@@ -52,12 +52,36 @@ function cariIndexGitarById(idCari: string): number {
   );
 }
 
-// Fungsi berparameter dengan return objek Gitar atau undefined untuk mencari data gitar berdasarkan ID
+// Fungsi berparameter dengan return objek Gitar atau undefined untuk mengecek keberadaan ID gitar
 function cariGitarById(idCari: string): Gitar | undefined {
   // Menggunakan method array find untuk mengambil objek gitar yang ID-nya cocok (case-insensitive)
   return daftarGitar.find(
     (item: Gitar) => item.id.toLowerCase() === idCari.trim().toLowerCase()
   );
+}
+
+// Fungsi tanpa parameter dengan return string untuk menghasilkan saran ID unik berikutnya
+function buatIdGitarOtomatis(): string {
+  // Memulai nomor urut dari panjang array ditambah 1
+  let nomorUrut: number = daftarGitar.length + 1;
+  let kandidatId: string = "";
+  let sudahTerpakai: boolean = true;
+
+  // Menggunakan perulangan while untuk memastikan kandidat ID belum ada di dalam daftarGitar
+  while (sudahTerpakai) {
+    // Memformat nomor urut menjadi 2 digit (contoh: 06, 07, dst.)
+    const nomorFormatted: string = nomorUrut < 10 ? `0${nomorUrut}` : `${nomorUrut}`;
+    kandidatId = `GTR-${nomorFormatted}`;
+
+    // Mengecek apakah kandidat ID sudah ada di array
+    if (cariIndexGitarById(kandidatId) === -1) {
+      sudahTerpakai = false;
+    } else {
+      nomorUrut += 1;
+    }
+  }
+
+  return kandidatId;
 }
 
 // Fungsi berparameter dengan return hasil hitung aritmatika untuk menghitung total nilai aset stok
@@ -67,11 +91,11 @@ function hitungTotalNilaiStok(hargaSatuan: number, jumlahStok: number): number {
   return totalNilai;
 }
 
-// Fungsi tanpa parameter dan tanpa return untuk menampilkan ringkasan daftar gitar
+// Fungsi tanpa parameter dan tanpa return (void) untuk menampilkan daftar gitar terkini
 function tampilkanRingkasanGitar(): void {
   console.log("\n--- Daftar Gitar Saat Ini ---");
 
-  // Mengecek jika seluruh data sudah terhapus
+  // Mengecek jika array data gitar masih kosong
   if (daftarGitar.length === 0) {
     console.log("[Info] Belum ada data gitar tersimpan di memori.");
     console.log("-----------------------------");
@@ -90,303 +114,207 @@ function tampilkanRingkasanGitar(): void {
 }
 
 // ============================================================================
-// BAGIAN 3: FITUR UTAMA - READ (TAMPIL SEMUA & DETAIL BERDASARKAN ID)
+// BAGIAN 3: FITUR UTAMA - CREATE (TAMBAH DATA GITAR)
 // ============================================================================
 
-// Fungsi tanpa parameter dan tanpa return untuk menampilkan seluruh data gitar secara lengkap
-function tampilkanSemuaGitar(): void {
-  console.log("\n=== DAFTAR SELURUH DATA GITAR (READ ALL) ===");
+// Fungsi untuk menambah data gitar baru beserta validasi input dasar
+async function tambahGitar(): Promise<void> {
+  console.log("\n=== TAMBAH DATA GITAR BARU (CREATE) ===");
 
-  // Memeriksa kasus tepi apabila array data gitar masih kosong
-  if (daftarGitar.length === 0) {
-    console.log("[Info] Data gitar masih kosong. Belum ada data yang tersimpan.");
-    return;
-  }
-
-  // Variabel penampung total unit stok seluruh gitar
-  let totalUnitKeseluruhan: number = 0;
-
-  // Menggunakan method forEach untuk menampilkan setiap data gitar beserta indeks urutnya
-  daftarGitar.forEach((gitar: Gitar, index: number) => {
-    const nomorUrut: number = index + 1;
-    const labelStatus: string = gitar.tersedia ? "Tersedia" : "Habis";
-    totalUnitKeseluruhan += gitar.stok;
-
-    console.log(
-      `${nomorUrut}. [${gitar.id}] ${gitar.nama} | Merek: ${gitar.merek} | Kategori: ${gitar.kategori} | Harga: Rp${gitar.harga.toLocaleString("id-ID")} | Stok: ${gitar.stok} unit | Status Tersedia: ${gitar.tersedia} (${labelStatus})`
-    );
-  });
-
-  console.log("--------------------------------------------");
-  console.log(`Total Model Gitar : ${daftarGitar.length} jenis`);
-  console.log(`Total Seluruh Stok: ${totalUnitKeseluruhan} unit`);
-}
-
-// Fungsi untuk menampilkan detail lengkap 1 data gitar berdasarkan pencarian ID
-async function tampilkanDetailGitarById(): Promise<void> {
-  console.log("\n=== DETAIL DATA GITAR BERDASARKAN ID (READ DETAIL) ===");
-
-  // Memeriksa kasus tepi apabila array data gitar masih kosong
-  if (daftarGitar.length === 0) {
-    console.log("[Info] Data gitar masih kosong. Tidak ada data yang dapat dicari.");
-    return;
-  }
-
-  // Meminta input ID gitar dari pengguna
-  const inputId: string = (await tanya("Masukkan ID Gitar yang ingin dilihat detailnya (contoh: GTR-01): ")).trim();
-
-  // Validasi agar input ID tidak kosong
-  if (inputId === "") {
-    console.log("[Peringatan] ID gitar tidak boleh kosong.");
-    return;
-  }
-
-  // Mencari data gitar menggunakan fungsi berbasis .find() dan posisi indeksnya dengan .findIndex()
-  const gitarDitemukan: Gitar | undefined = cariGitarById(inputId);
-  const posisiIndex: number = cariIndexGitarById(inputId);
-
-  // Mengecek apakah data gitar ditemukan
-  if (gitarDitemukan === undefined || posisiIndex === -1) {
-    console.log(`[Error] Gitar dengan ID "${inputId}" tidak ditemukan.`);
-    return;
-  }
-
-  // Menghitung total nilai aset untuk stok gitar tersebut
-  const totalNilaiAset: number = hitungTotalNilaiStok(gitarDitemukan.harga, gitarDitemukan.stok);
-  const keteranganStatus: string = gitarDitemukan.tersedia ? "Tersedia (Siap Dijual)" : "Habis (Stok Kosong)";
-
-  // Menampilkan seluruh atribut data gitar secara lengkap
-  console.log("\nDetail Lengkap Data Gitar:");
-  console.log(`- Posisi Data     : Data ke-${posisiIndex + 1} dari ${daftarGitar.length}`);
-  console.log(`- ID Gitar        : ${gitarDitemukan.id}`);
-  console.log(`- Nama Model      : ${gitarDitemukan.nama}`);
-  console.log(`- Merek           : ${gitarDitemukan.merek}`);
-  console.log(`- Kategori        : ${gitarDitemukan.kategori}`);
-  console.log(`- Harga Satuan    : Rp${gitarDitemukan.harga.toLocaleString("id-ID")}`);
-  console.log(`- Jumlah Stok     : ${gitarDitemukan.stok} unit`);
-  console.log(`- Status Tersedia : ${gitarDitemukan.tersedia} (${keteranganStatus})`);
-  console.log(`- Total Nilai Aset: Rp${totalNilaiAset.toLocaleString("id-ID")}`);
-}
-
-// ============================================================================
-// BAGIAN 4: FITUR UTAMA - UPDATE & DELETE
-// ============================================================================
-
-// Fungsi untuk mengubah data gitar yang sudah ada berdasarkan ID
-async function updateGitar(): Promise<void> {
-  console.log("\n=== UBAH DATA GITAR (UPDATE) ===");
-
-  // Seleksi kondisi tingkat 1: memeriksa apakah array daftarGitar kosong
-  if (daftarGitar.length === 0) {
-    console.log("[Info] Data gitar masih kosong. Tidak ada data yang dapat diubah.");
-    return;
-  }
-
-  // Menampilkan daftar gitar singkat agar pengguna mudah melihat ID yang tersedia
+  // Menampilkan daftar gitar yang sudah ada agar pengguna melihat ID yang telah terpakai
   tampilkanRingkasanGitar();
 
-  // Meminta input ID gitar dari pengguna
-  const inputId: string = await tanya("Masukkan ID Gitar yang ingin diubah (contoh: GTR-01): ");
-  const indexDitemukan: number = cariIndexGitarById(inputId);
-  const gitarLama: Gitar | undefined = daftarGitar[indexDitemukan];
+  // Membuat saran ID unik otomatis menggunakan fungsi bantu
+  const saranId: string = buatIdGitarOtomatis();
 
-  // Seleksi kondisi tingkat 1: mengecek apakah ID ditemukan di dalam array
-  if (indexDitemukan !== -1 && gitarLama !== undefined) {
-    // Menampilkan seluruh data lama sebelum pengguna melakukan perubahan
-    console.log("\nData Lama Ditemukan:");
-    console.log(`- ID       : ${gitarLama.id}`);
-    console.log(`- Nama     : ${gitarLama.nama}`);
-    console.log(`- Merek    : ${gitarLama.merek}`);
-    console.log(`- Kategori : ${gitarLama.kategori}`);
-    console.log(`- Harga    : Rp${gitarLama.harga.toLocaleString("id-ID")}`);
-    console.log(`- Stok     : ${gitarLama.stok} unit`);
-    console.log(`- Tersedia : ${gitarLama.tersedia}`);
-    console.log("\n(Tekan ENTER langsung jika tidak ingin mengubah kolom tersebut)");
+  // 1. Input dan validasi ID unik (tidak boleh kosong dan tidak boleh duplikat)
+  let idBaru: string = "";
+  let idValid: boolean = false;
 
-    // 1. Input nama baru dan lewati jika kosong
-    const namaBaru: string = (await tanya(`Nama baru [${gitarLama.nama}]: `)).trim();
-    if (namaBaru !== "") {
-      gitarLama.nama = namaBaru;
+  while (!idValid) {
+    const inputId: string = (
+      await tanya(`Masukkan ID Gitar unik (Tekan Enter untuk pakai "${saranId}"): `)
+    ).trim().toUpperCase();
+
+    // Menggunakan saran ID otomatis jika pengguna langsung menekan Enter
+    const kandidatId: string = inputId === "" ? saranId : inputId;
+
+    // Validasi agar ID tidak kosong
+    if (kandidatId === "") {
+      console.log("[Error] ID gitar tidak boleh kosong!");
+    } else if (cariGitarById(kandidatId) !== undefined) {
+      // Mencegah duplikasi ID di dalam array daftarGitar
+      console.log(`[Error] ID "${kandidatId}" sudah digunakan! Silakan masukkan ID lain.`);
+    } else {
+      idBaru = kandidatId;
+      idValid = true;
     }
+  }
 
-    // 2. Input merek baru dan lewati jika kosong
-    const merekBaru: string = (await tanya(`Merek baru [${gitarLama.merek}]: `)).trim();
-    if (merekBaru !== "") {
-      gitarLama.merek = merekBaru;
+  // 2. Input dan validasi nama model gitar (tidak boleh kosong)
+  let namaBaru: string = "";
+  let namaValid: boolean = false;
+
+  while (!namaValid) {
+    const inputNama: string = (await tanya("Masukkan Nama Model Gitar: ")).trim();
+
+    if (inputNama === "") {
+      console.log("[Error] Nama model gitar tidak boleh kosong!");
+    } else {
+      namaBaru = inputNama;
+      namaValid = true;
     }
+  }
 
-    // 3. Input kategori baru menggunakan switch sebagai seleksi kondisi bersarang tingkat 3
-    console.log("Pilih Kategori Baru: [1] Akustik | [2] Elektrik | [3] Bass | [Enter] Lewati");
-    const pilihKategori: string = (await tanya(`Kategori baru [${gitarLama.kategori}]: `)).trim();
+  // 3. Input dan validasi merek gitar (tidak boleh kosong)
+  let merekBaru: string = "";
+  let merekValid: boolean = false;
 
-    // Seleksi kondisi tingkat 2: jika pengguna mengisi pilihan kategori
-    if (pilihKategori !== "") {
-      // Seleksi kondisi tingkat 3: switch dengan 3 case ditambah default dan break
+  while (!merekValid) {
+    const inputMerek: string = (await tanya("Masukkan Merek Gitar: ")).trim();
+
+    if (inputMerek === "") {
+      console.log("[Error] Merek gitar tidak boleh kosong!");
+    } else {
+      merekBaru = inputMerek;
+      merekValid = true;
+    }
+  }
+
+  // 4. Input dan validasi kategori gitar menggunakan seleksi kondisi bersarang 3 tingkat (while -> if/else -> switch)
+  let kategoriBaru: string = "";
+  let kategoriValid: boolean = false;
+
+  // Tingkat 1: perulangan while sampai pengguna memilih kategori yang sah
+  while (!kategoriValid) {
+    console.log("Pilih Kategori Gitar: [1] Akustik | [2] Elektrik | [3] Bass");
+    const pilihKategori: string = (await tanya("Masukkan pilihan kategori (1-3): ")).trim();
+
+    // Tingkat 2: seleksi kondisi if/else untuk mengecek apakah input kosong
+    if (pilihKategori === "") {
+      console.log("[Error] Pilihan kategori tidak boleh kosong!");
+    } else {
+      // Tingkat 3: seleksi kondisi switch dengan 3 case ditambah default dan break
       switch (pilihKategori) {
         case "1":
-          gitarLama.kategori = "Akustik";
+          kategoriBaru = "Akustik";
+          kategoriValid = true;
           break;
         case "2":
-          gitarLama.kategori = "Elektrik";
+          kategoriBaru = "Elektrik";
+          kategoriValid = true;
           break;
         case "3":
-          gitarLama.kategori = "Bass";
+          kategoriBaru = "Bass";
+          kategoriValid = true;
           break;
         default:
-          console.log("[Peringatan] Pilihan kategori tidak valid, kategori lama tetap dipertahankan.");
+          console.log("[Error] Pilihan kategori tidak valid! Masukkan angka 1, 2, atau 3.");
           break;
       }
     }
-
-    // 4. Input harga baru dengan validasi angka dan nilai positif
-    const inputHarga: string = (await tanya(`Harga baru [${gitarLama.harga}]: `)).trim();
-    if (inputHarga !== "") {
-      const hargaBaru: number = Number(inputHarga);
-      // Validasi menggunakan operator logika OR dan perbandingan kurang dari sama dengan
-      if (isNaN(hargaBaru) || hargaBaru <= 0) {
-        console.log("[Error] Harga harus berupa angka lebih dari 0! Harga lama dipertahankan.");
-      } else {
-        gitarLama.harga = hargaBaru;
-      }
-    }
-
-    // 5. Input penyesuaian stok menggunakan operator compound
-    const inputStok: string = (
-      await tanya(`Perubahan stok (contoh: +5 untuk tambah, -2 untuk kurang, Enter lewati) [Stok: ${gitarLama.stok}]: `)
-    ).trim();
-
-    if (inputStok !== "") {
-      const selisihStok: number = Number(inputStok);
-      // Memvalidasi apakah input angka sah menggunakan operator logika NOT
-      if (!isNaN(selisihStok) && Number.isInteger(selisihStok)) {
-        // Mengecek apakah perubahan menambah atau mengurangi stok
-        if (selisihStok >= 0) {
-          // Menambah stok menggunakan operator compound penjumlahan
-          gitarLama.stok += selisihStok;
-        } else {
-          // Mengubah nilai negatif menjadi positif menggunakan operator aritmatika pengurangan
-          const pengurangan: number = -selisihStok;
-          // Mengecek agar stok akhir tidak bernilai minus
-          if (gitarLama.stok - pengurangan < 0) {
-            console.log("[Error] Pengurangan melebihi stok yang tersedia! Stok lama dipertahankan.");
-          } else {
-            // Mengurangi stok menggunakan operator compound pengurangan
-            gitarLama.stok -= pengurangan;
-          }
-        }
-      } else {
-        console.log("[Error] Input stok harus berupa bilangan bulat valid! Stok lama dipertahankan.");
-      }
-    }
-
-    // Memperbarui status boolean tersedia berdasarkan kondisi stok terbaru
-    gitarLama.tersedia = gitarLama.stok > 0;
-
-    // Menghitung total aset terbaru dari item gitar ini
-    const nilaiAsetBaru: number = hitungTotalNilaiStok(gitarLama.harga, gitarLama.stok);
-    console.log(`\n[Sukses] Data gitar ${gitarLama.id} berhasil diperbarui!`);
-    console.log(`Total nilai stok gitar ini sekarang: Rp${nilaiAsetBaru.toLocaleString("id-ID")}`);
-  } else {
-    // Pesan jika ID tidak ditemukan di dalam array
-    console.log(`[Error] Gitar dengan ID "${inputId}" tidak ditemukan.`);
-  }
-}
-
-// Fungsi untuk menghapus data gitar berdasarkan ID dengan konfirmasi Y atau N
-async function deleteGitar(): Promise<void> {
-  console.log("\n=== HAPUS DATA GITAR (DELETE) ===");
-
-  // Memeriksa kasus tepi apabila array data gitar masih kosong
-  if (daftarGitar.length === 0) {
-    console.log("[Info] Data gitar masih kosong. Tidak ada data yang dapat dihapus.");
-    return;
   }
 
-  // Menampilkan daftar gitar singkat sebelum penghapusan
-  tampilkanRingkasanGitar();
+  // 5. Input dan validasi harga satuan (harus angka valid dan lebih dari 0)
+  let hargaBaru: number = 0;
+  let hargaValid: boolean = false;
 
-  // Meminta input ID gitar yang akan dihapus
-  const inputId: string = await tanya("Masukkan ID Gitar yang ingin dihapus: ");
-  const indexHapus: number = cariIndexGitarById(inputId);
-  const targetGitar: Gitar | undefined = daftarGitar[indexHapus];
+  while (!hargaValid) {
+    const inputHarga: string = (await tanya("Masukkan Harga Satuan Gitar (Rp): ")).trim();
 
-  // Mengecek apakah ID ditemukan
-  if (indexHapus === -1 || targetGitar === undefined) {
-    console.log(`[Error] Gitar dengan ID "${inputId}" tidak ditemukan.`);
-    return;
-  }
-
-  // Menghitung estimasi nilai aset barang yang akan dihapus
-  const estimasiAset: number = hitungTotalNilaiStok(targetGitar.harga, targetGitar.stok);
-
-  console.log("\nDetail Data yang Akan Dihapus:");
-  console.log(`- ID       : ${targetGitar.id}`);
-  console.log(`- Nama     : ${targetGitar.nama} (${targetGitar.merek})`);
-  console.log(`- Kategori : ${targetGitar.kategori}`);
-  console.log(`- Stok     : ${targetGitar.stok} unit (Nilai Aset: Rp${estimasiAset.toLocaleString("id-ID")})`);
-  console.log(`- Tersedia : ${targetGitar.tersedia}`);
-
-  // Variabel kontrol untuk perulangan validasi konfirmasi
-  let konfirmasiValid: boolean = false;
-
-  // Menggunakan perulangan while untuk memastikan pengguna hanya memasukkan Y atau N
-  while (!konfirmasiValid) {
-    const jawaban: string = (await tanya("Apakah Anda yakin ingin menghapus data ini? (Y/N): "))
-      .trim()
-      .toUpperCase();
-
-    // Menggunakan operator logika AND untuk mengecek pilihan konfirmasi
-    if (jawaban === "Y" && indexHapus >= 0) {
-      // Menghapus data dari variabel let daftarGitar menggunakan method array filter
-      daftarGitar = daftarGitar.filter(
-        (item: Gitar) => item.id.toLowerCase() !== targetGitar.id.toLowerCase()
-      );
-      console.log(`[Sukses] Data gitar "${targetGitar.nama}" (${targetGitar.id}) berhasil dihapus.`);
-      konfirmasiValid = true;
-    } else if (jawaban === "N") {
-      console.log("[Batal] Penghapusan data dibatalkan.");
-      konfirmasiValid = true;
+    if (inputHarga === "") {
+      console.log("[Error] Harga gitar tidak boleh kosong!");
     } else {
-      console.log("[Peringatan] Input tidak valid. Ketik Y untuk Ya atau N untuk Tidak.");
+      const angkaHarga: number = Number(inputHarga);
+      // Validasi menggunakan operator logika OR dan perbandingan kurang dari sama dengan
+      if (isNaN(angkaHarga) || angkaHarga <= 0) {
+        console.log("[Error] Harga harus berupa angka valid lebih dari 0!");
+      } else {
+        hargaBaru = angkaHarga;
+        hargaValid = true;
+      }
     }
   }
+
+  // 6. Input dan validasi jumlah stok awal (harus bilangan bulat dan tidak negatif)
+  let stokBaru: number = 0;
+  let stokValid: boolean = false;
+
+  while (!stokValid) {
+    const inputStok: string = (await tanya("Masukkan Jumlah Stok Awal (unit): ")).trim();
+
+    if (inputStok === "") {
+      console.log("[Error] Jumlah stok tidak boleh kosong!");
+    } else {
+      const angkaStok: number = Number(inputStok);
+      // Validasi bilangan bulat non-negatif menggunakan operator logika NOT dan AND
+      if (!isNaN(angkaStok) && Number.isInteger(angkaStok) && angkaStok >= 0) {
+        stokBaru = angkaStok;
+        stokValid = true;
+      } else {
+        console.log("[Error] Stok harus berupa bilangan bulat yang valid dan tidak negatif (minimal 0)!");
+      }
+    }
+  }
+
+  // Menentukan nilai boolean tersedia berdasarkan jumlah stok (> 0 bernilai true)
+  const statusTersedia: boolean = stokBaru > 0;
+
+  // Membentuk objek gitar baru sesuai interface Gitar
+  const gitarBaru: Gitar = {
+    id: idBaru,
+    nama: namaBaru,
+    merek: merekBaru,
+    kategori: kategoriBaru,
+    harga: hargaBaru,
+    stok: stokBaru,
+    tersedia: statusTersedia,
+  };
+
+  // Menyimpan data gitar baru ke dalam array daftarGitar menggunakan operasi push
+  daftarGitar.push(gitarBaru);
+
+  // Menghitung total nilai aset stok untuk data gitar yang baru ditambahkan
+  const totalNilaiAset: number = hitungTotalNilaiStok(gitarBaru.harga, gitarBaru.stok);
+
+  // Menampilkan konfirmasi keberhasilan penambahan data
+  console.log("\n[Sukses] Data gitar baru berhasil ditambahkan!");
+  console.log(`- ID Gitar        : ${gitarBaru.id}`);
+  console.log(`- Nama Model      : ${gitarBaru.nama}`);
+  console.log(`- Merek           : ${gitarBaru.merek}`);
+  console.log(`- Kategori        : ${gitarBaru.kategori}`);
+  console.log(`- Harga Satuan    : Rp${gitarBaru.harga.toLocaleString("id-ID")}`);
+  console.log(`- Jumlah Stok     : ${gitarBaru.stok} unit`);
+  console.log(`- Status Tersedia : ${gitarBaru.tersedia}`);
+  console.log(`- Total Nilai Aset: Rp${totalNilaiAset.toLocaleString("id-ID")}`);
+
+  // Menampilkan daftar gitar terbaru setelah operasi push
+  tampilkanRingkasanGitar();
 }
 
 // ============================================================================
-// BAGIAN 5: MENU UTAMA PENGUJIAN READ, UPDATE & DELETE
+// BAGIAN 4: MENU UTAMA PENGUJIAN CREATE
 // ============================================================================
 
-// Fungsi utama untuk menjalankan menu pengujian secara berulang
+// Fungsi utama untuk menjalankan menu pengujian Create secara berulang
 async function jalankanMenuPengujian(): Promise<void> {
-  // Menggunakan variabel let karena nilai status berjalan akan berubah saat pengguna keluar
+  // Menggunakan variabel let karena nilai status berjalan akan berubah saat pengguna memilih keluar
   let sedangBerjalan: boolean = true;
 
   // Perulangan while utama untuk menjaga menu tetap berjalan sampai pengguna memilih keluar
   while (sedangBerjalan) {
     console.log("\n============================================");
-    console.log("  SISTEM MANAJEMEN TOKO GITAR (R, U & D)   ");
+    console.log("    SISTEM MANAJEMEN TOKO GITAR (CREATE)    ");
     console.log("============================================");
-    console.log("1. Lihat Semua Data Gitar (Read All)");
-    console.log("2. Lihat Detail Gitar berdasarkan ID (Read Detail)");
-    console.log("3. Ubah Data Gitar (Update)");
-    console.log("4. Hapus Data Gitar (Delete)");
+    console.log("1. Tambah Data Gitar (Create)");
     console.log("0. Keluar");
 
-    const pilihanMenu: string = (await tanya("Pilih menu (0-4): ")).trim();
+    const pilihanMenu: string = (await tanya("Pilih menu (0-1): ")).trim();
 
     // Seleksi kondisi switch untuk mengarahkan pilihan menu pengguna
     switch (pilihanMenu) {
       case "1":
-        tampilkanSemuaGitar();
-        break;
-      case "2":
-        await tampilkanDetailGitarById();
-        break;
-      case "3":
-        await updateGitar();
-        break;
-      case "4":
-        await deleteGitar();
+        await tambahGitar();
         break;
       case "0": {
         // Menampilkan ringkasan akhir menggunakan perulangan for biasa sebelum keluar
@@ -401,15 +329,19 @@ async function jalankanMenuPengujian(): Promise<void> {
           }
         }
 
-        // Menghitung rata-rata harga dan contoh penggunaan operator aritmatika serta compound
+        // Contoh penggunaan operator aritmatika pengurangan dan compound (-=, *=, /=)
+        let stokBersih: number = totalSemuaStok;
+        stokBersih -= 0;
+
         let rataRataHarga: number = daftarGitar.length > 0 ? totalSemuaHarga / daftarGitar.length : 0;
         rataRataHarga *= 1;
         rataRataHarga /= 1;
 
-        // Menggunakan operator sisa bagi untuk mengecek kelipatan stok
-        const sisaBagiSepuluh: number = totalSemuaStok % 10;
+        // Menggunakan operator sisa bagi (%) untuk mengecek kelipatan stok
+        const sisaBagiSepuluh: number = stokBersih % 10;
 
-        console.log(`\nTotal sisa stok di toko: ${totalSemuaStok} unit (Sisa bagi 10: ${sisaBagiSepuluh}).`);
+        console.log(`\nTotal seluruh model gitar: ${daftarGitar.length} jenis`);
+        console.log(`Total stok di toko: ${stokBersih} unit (Sisa bagi 10: ${sisaBagiSepuluh}).`);
         console.log(`Rata-rata harga katalog saat ini: Rp${Math.round(rataRataHarga).toLocaleString("id-ID")}`);
         console.log("Terima kasih telah menggunakan sistem Toko Gitar!");
         sedangBerjalan = false;
@@ -417,7 +349,7 @@ async function jalankanMenuPengujian(): Promise<void> {
         break;
       }
       default:
-        console.log("[Error] Pilihan menu tidak valid! Silakan masukkan angka 0 sampai 4.");
+        console.log("[Error] Pilihan menu tidak valid! Silakan masukkan angka 0 atau 1.");
         break;
     }
   }
