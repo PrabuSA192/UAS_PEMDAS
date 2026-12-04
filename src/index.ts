@@ -91,14 +91,14 @@ function hitungTotalNilaiStok(hargaSatuan: number, jumlahStok: number): number {
   return totalNilai;
 }
 
-// Fungsi tanpa parameter dan tanpa return (void) untuk menampilkan daftar gitar terkini
+// Fungsi tanpa parameter dan tanpa return (void) untuk menampilkan ringkasan daftar gitar terkini
 function tampilkanRingkasanGitar(): void {
-  console.log("\n--- Daftar Gitar Saat Ini ---");
+  console.log("\n--- Ringkasan Daftar Gitar Saat Ini ---");
 
-  // Mengecek jika array data gitar masih kosong
+  // Penanganan data kosong jika array daftarGitar tidak memiliki elemen
   if (daftarGitar.length === 0) {
-    console.log("[Info] Belum ada data gitar tersimpan di memori.");
-    console.log("-----------------------------");
+    console.log("[Info] Data gitar masih kosong! Belum ada data gitar tersimpan di memori.");
+    console.log("---------------------------------------");
     return;
   }
 
@@ -107,10 +107,10 @@ function tampilkanRingkasanGitar(): void {
     // Menentukan label status menggunakan properti boolean tersedia
     const labelStatus: string = gitar.tersedia ? "Tersedia" : "Habis";
     console.log(
-      `[${gitar.id}] ${gitar.nama} | Merek: ${gitar.merek} (${gitar.kategori}) - Rp${gitar.harga.toLocaleString("id-ID")} | Stok: ${gitar.stok} | Tersedia: ${gitar.tersedia} (${labelStatus})`
+      `[${gitar.id}] ${gitar.nama} | Merek: ${gitar.merek} (${gitar.kategori}) - Rp${gitar.harga.toLocaleString("id-ID")} | Stok: ${gitar.stok} | Status: ${labelStatus}`
     );
   }
-  console.log("-----------------------------");
+  console.log("---------------------------------------");
 }
 
 // ============================================================================
@@ -293,28 +293,242 @@ async function tambahGitar(): Promise<void> {
 }
 
 // ============================================================================
-// BAGIAN 4: MENU UTAMA PENGUJIAN CREATE
+// BAGIAN 4: FITUR UTAMA - READ (TAMPIL SELURUH DATA & DETAIL BERDASARKAN ID)
 // ============================================================================
 
-// Fungsi utama untuk menjalankan menu pengujian Create secara berulang
-async function jalankanMenuPengujian(): Promise<void> {
+// 4A. Fungsi untuk menampilkan seluruh data gitar lengkap beserta rekapitulasi aset
+function tampilkanSeluruhDataGitar(): void {
+  console.log("\n====================================================");
+  console.log("          DAFTAR SELURUH DATA GITAR (READ)          ");
+  console.log("====================================================");
+
+  // Penanganan kondisi data kosong sebelum melakukan iterasi
+  if (daftarGitar.length === 0) {
+    console.log("[Info] Data gitar masih kosong!");
+    console.log("Belum ada data gitar yang tersimpan di dalam katalog.");
+    console.log("Silakan tambahkan data terlebih dahulu melalui Menu [1] Tambah Data Gitar.");
+    console.log("====================================================");
+    return;
+  }
+
+  let totalUnitStok: number = 0;
+  let totalNilaiSeluruhAset: number = 0;
+  let jumlahTersedia: number = 0;
+
+  // Menelusuri seluruh data gitar menggunakan perulangan for
+  for (let i: number = 0; i < daftarGitar.length; i++) {
+    const gitar: Gitar | undefined = daftarGitar[i];
+    if (gitar !== undefined) {
+      const nilaiAsetItem: number = hitungTotalNilaiStok(gitar.harga, gitar.stok);
+      const labelStatus: string = gitar.tersedia ? "Tersedia" : "Habis";
+
+      totalUnitStok += gitar.stok;
+      totalNilaiSeluruhAset += nilaiAsetItem;
+      if (gitar.tersedia) {
+        jumlahTersedia += 1;
+      }
+
+      console.log(`${i + 1}. [${gitar.id}] ${gitar.nama}`);
+      console.log(`   Merek / Kategori : ${gitar.merek} | ${gitar.kategori}`);
+      console.log(`   Harga Satuan     : Rp${gitar.harga.toLocaleString("id-ID")}`);
+      console.log(`   Stok & Status    : ${gitar.stok} unit (${labelStatus} | tersedia: ${gitar.tersedia})`);
+      console.log(`   Total Nilai Aset : Rp${nilaiAsetItem.toLocaleString("id-ID")}`);
+      console.log("----------------------------------------------------");
+    }
+  }
+
+  const jumlahHabis: number = daftarGitar.length - jumlahTersedia;
+  console.log(`Total Model Gitar       : ${daftarGitar.length} model (${jumlahTersedia} Tersedia, ${jumlahHabis} Habis)`);
+  console.log(`Total Keseluruhan Stok  : ${totalUnitStok} unit`);
+  console.log(`Total Nilai Aset Katalog: Rp${totalNilaiSeluruhAset.toLocaleString("id-ID")}`);
+  console.log("====================================================");
+}
+
+// 4B. Fungsi untuk mencari dan menampilkan detail lengkap satu gitar berdasarkan ID
+async function tampilkanDetailGitarById(): Promise<void> {
+  console.log("\n====================================================");
+  console.log("        DETAIL DATA GITAR BERDASARKAN ID            ");
+  console.log("====================================================");
+
+  // Penanganan kondisi data kosong agar pengguna tidak terjebak mencari pada katalog kosong
+  if (daftarGitar.length === 0) {
+    console.log("[Info] Data gitar masih kosong! Tidak ada data yang dapat dicari.");
+    console.log("Silakan tambahkan data terlebih dahulu melalui Menu [1] Tambah Data Gitar.");
+    console.log("====================================================");
+    return;
+  }
+
+  // Menampilkan daftar ID yang tersedia sebagai referensi pencarian
+  const daftarIdTersedia: string[] = [];
+  for (const item of daftarGitar) {
+    daftarIdTersedia.push(item.id);
+  }
+  console.log(`ID Gitar Tersedia di Katalog: ${daftarIdTersedia.join(", ")}`);
+  console.log("----------------------------------------------------");
+
+  // Validasi input ID pencarian tidak boleh kosong
+  let idPencarian: string = "";
+  let inputValid: boolean = false;
+
+  while (!inputValid) {
+    const inputMentah: string = (
+      await tanya('Masukkan ID Gitar yang ingin dilihat (atau ketik "0" untuk batal): ')
+    ).trim();
+
+    if (inputMentah === "") {
+      console.log("[Error] ID gitar pencarian tidak boleh kosong!");
+    } else {
+      idPencarian = inputMentah;
+      inputValid = true;
+    }
+  }
+
+  // Membatalkan pencarian jika pengguna mengetik 0
+  if (idPencarian === "0") {
+    console.log("[Info] Pencarian detail gitar dibatalkan.");
+    return;
+  }
+
+  // Mencari data gitar menggunakan fungsi bantu cariGitarById
+  const gitarDitemukan: Gitar | undefined = cariGitarById(idPencarian);
+
+  // Penanganan jika ID gitar tidak ditemukan di dalam array
+  if (gitarDitemukan === undefined) {
+    console.log(`\n[Info] Data gitar dengan ID "${idPencarian.toUpperCase()}" tidak ditemukan!`);
+    console.log("Pastikan ID yang dimasukkan sesuai dengan daftar ID di katalog.");
+    return;
+  }
+
+  // Menghitung total nilai aset stok untuk gitar yang ditemukan
+  const totalNilaiAset: number = hitungTotalNilaiStok(gitarDitemukan.harga, gitarDitemukan.stok);
+  const labelStatus: string = gitarDitemukan.tersedia ? "Tersedia (Siap Dijual)" : "Habis (Perlu Restock)";
+
+  // Menampilkan rincian lengkap data gitar
+  console.log("\n----------------------------------------------------");
+  console.log("              RINCIAN SPESIFIKASI GITAR             ");
+  console.log("----------------------------------------------------");
+  console.log(`ID Gitar          : ${gitarDitemukan.id}`);
+  console.log(`Nama Model        : ${gitarDitemukan.nama}`);
+  console.log(`Merek Pabrikan    : ${gitarDitemukan.merek}`);
+  console.log(`Kategori          : ${gitarDitemukan.kategori}`);
+  console.log(`Harga Satuan      : Rp${gitarDitemukan.harga.toLocaleString("id-ID")}`);
+  console.log(`Jumlah Stok       : ${gitarDitemukan.stok} unit`);
+  console.log(`Status Boolean    : ${gitarDitemukan.tersedia}`);
+  console.log(`Keterangan Stok   : ${labelStatus}`);
+  console.log(`Total Nilai Aset  : Rp${totalNilaiAset.toLocaleString("id-ID")}`);
+  console.log("----------------------------------------------------");
+}
+
+// 4C. Sub-menu interaktif untuk fitur Read (Tampil Seluruh Data & Detail berdasarkan ID)
+async function menuReadGitar(): Promise<void> {
+  let beradaDiMenuRead: boolean = true;
+
+  while (beradaDiMenuRead) {
+    console.log("\n====================================================");
+    console.log("            MENU LIHAT DATA GITAR (READ)            ");
+    console.log("====================================================");
+    console.log(" [1] Tampilkan Seluruh Data Gitar");
+    console.log(" [2] Lihat Detail Gitar Berdasarkan ID");
+    console.log(" [0] Kembali ke Menu Utama");
+    console.log("====================================================");
+
+    const pilihanSubMenu: string = (await tanya("Pilih opsi Read [0-2]: ")).trim();
+
+    if (pilihanSubMenu === "") {
+      console.log("[Error] Pilihan tidak boleh kosong! Masukkan angka 0, 1, atau 2.");
+    } else {
+      switch (pilihanSubMenu) {
+        case "1":
+          tampilkanSeluruhDataGitar();
+          await tanya("\nTekan Enter untuk kembali ke Menu Read...");
+          break;
+        case "2":
+          await tampilkanDetailGitarById();
+          await tanya("\nTekan Enter untuk kembali ke Menu Read...");
+          break;
+        case "0":
+          beradaDiMenuRead = false;
+          break;
+        default:
+          console.log(`[Error] Pilihan "${pilihanSubMenu}" tidak valid! Masukkan angka 0, 1, atau 2.`);
+          break;
+      }
+    }
+  }
+}
+
+// ============================================================================
+// BAGIAN 5: TAMPILAN MENU UTAMA & PENANGANAN INPUT MENU TIDAK VALID
+// ============================================================================
+
+// Fungsi untuk menampilkan tampilan antarmuka Menu Utama beserta ringkasan inventaris
+function tampilkanMenuUtama(): void {
+  // Menghitung jumlah model gitar yang statusnya tersedia (stok > 0)
+  let jumlahModelTersedia: number = 0;
+  for (const gitar of daftarGitar) {
+    if (gitar.tersedia) {
+      jumlahModelTersedia += 1;
+    }
+  }
+
+  console.log("\n====================================================");
+  console.log("           SISTEM MANAJEMEN TOKO GITAR              ");
+  console.log("                    MENU UTAMA                      ");
+  console.log("====================================================");
+  console.log(` Info Katalog : ${daftarGitar.length} Model Gitar (${jumlahModelTersedia} Tersedia)`);
+  console.log("----------------------------------------------------");
+  console.log(" [1] Tambah Data Gitar (Create)");
+  console.log(" [2] Lihat Data Gitar (Read: Semua & Detail ID)");
+  console.log(" [0] Keluar dari Program");
+  console.log("====================================================");
+}
+
+// Fungsi untuk memvalidasi input menu pengguna sebelum diproses
+async function mintaPilihanMenuValid(): Promise<string> {
+  while (true) {
+    const inputMentah: string = (await tanya("Pilih menu [0-2]: ")).trim();
+
+    // 1. Menangani input kosong
+    if (inputMentah === "") {
+      console.log("[Error] Pilihan menu tidak boleh kosong! Silakan masukkan angka 0, 1, atau 2.\n");
+      continue;
+    }
+
+    // 2. Menangani input yang bukan angka atau bukan bilangan bulat
+    const angkaMenu: number = Number(inputMentah);
+    if (isNaN(angkaMenu) || !Number.isInteger(angkaMenu)) {
+      console.log(`[Error] Input "${inputMentah}" tidak valid! Masukkan angka bulat (0, 1, atau 2).\n`);
+      continue;
+    }
+
+    // 3. Menangani angka di luar rentang pilihan menu yang tersedia
+    if (angkaMenu < 0 || angkaMenu > 2) {
+      console.log(`[Error] Menu nomor ${angkaMenu} tidak tersedia! Silakan pilih antara 0 sampai 2.\n`);
+      continue;
+    }
+
+    return String(angkaMenu);
+  }
+}
+
+// Fungsi utama untuk menjalankan siklus Menu Utama secara berulang
+async function jalankanMenuUtama(): Promise<void> {
   // Menggunakan variabel let karena nilai status berjalan akan berubah saat pengguna memilih keluar
   let sedangBerjalan: boolean = true;
 
   // Perulangan while utama untuk menjaga menu tetap berjalan sampai pengguna memilih keluar
   while (sedangBerjalan) {
-    console.log("\n============================================");
-    console.log("    SISTEM MANAJEMEN TOKO GITAR (CREATE)    ");
-    console.log("============================================");
-    console.log("1. Tambah Data Gitar (Create)");
-    console.log("0. Keluar");
+    tampilkanMenuUtama();
+    const pilihanMenu: string = await mintaPilihanMenuValid();
 
-    const pilihanMenu: string = (await tanya("Pilih menu (0-1): ")).trim();
-
-    // Seleksi kondisi switch untuk mengarahkan pilihan menu pengguna
+    // Seleksi kondisi switch untuk mengarahkan pilihan menu pengguna yang sudah tervalidasi
     switch (pilihanMenu) {
       case "1":
         await tambahGitar();
+        await tanya("\nTekan Enter untuk kembali ke Menu Utama...");
+        break;
+      case "2":
+        await menuReadGitar();
         break;
       case "0": {
         // Menampilkan ringkasan akhir menggunakan perulangan for biasa sebelum keluar
@@ -340,8 +554,11 @@ async function jalankanMenuPengujian(): Promise<void> {
         // Menggunakan operator sisa bagi (%) untuk mengecek kelipatan stok
         const sisaBagiSepuluh: number = stokBersih % 10;
 
-        console.log(`\nTotal seluruh model gitar: ${daftarGitar.length} jenis`);
-        console.log(`Total stok di toko: ${stokBersih} unit (Sisa bagi 10: ${sisaBagiSepuluh}).`);
+        console.log("\n====================================================");
+        console.log("               RINGKASAN AKHIR SESI                 ");
+        console.log("====================================================");
+        console.log(`Total seluruh model gitar       : ${daftarGitar.length} jenis`);
+        console.log(`Total stok di toko              : ${stokBersih} unit (Sisa bagi 10: ${sisaBagiSepuluh})`);
         console.log(`Rata-rata harga katalog saat ini: Rp${Math.round(rataRataHarga).toLocaleString("id-ID")}`);
         console.log("Terima kasih telah menggunakan sistem Toko Gitar!");
         sedangBerjalan = false;
@@ -349,11 +566,11 @@ async function jalankanMenuPengujian(): Promise<void> {
         break;
       }
       default:
-        console.log("[Error] Pilihan menu tidak valid! Silakan masukkan angka 0 atau 1.");
+        console.log("[Error] Pilihan menu tidak dikenali! Silakan coba lagi.");
         break;
     }
   }
 }
 
 // Memanggil fungsi menu utama untuk memulai program
-jalankanMenuPengujian();
+jalankanMenuUtama();
