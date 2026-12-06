@@ -461,18 +461,207 @@ async function menuReadGitar(): Promise<void> {
 // BAGIAN 5: FITUR UTAMA - UPDATE (UBAH DATA GITAR)
 // ============================================================================
 
-// >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-// [SPACE / TEMPAT KODE UPDATE DARI TEMAN]
-// Tempelkan (paste) kode fungsi `async function updateGitar(): Promise<void>` di bawah ini:
-// >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+// Fungsi untuk mengubah data gitar yang sudah ada berdasarkan ID beserta validasi input
+async function updateGitar(): Promise<void> {
+  console.log("\n====================================================");
+  console.log("            UBAH DATA GITAR (UPDATE)                ");
+  console.log("====================================================");
 
+  // Penanganan kondisi data kosong sebelum melakukan pencarian update
+  if (daftarGitar.length === 0) {
+    console.log("[Info] Data gitar masih kosong! Tidak ada data yang dapat diubah.");
+    console.log("Silakan tambahkan data terlebih dahulu melalui Menu [1] Tambah Data Gitar.");
+    console.log("====================================================");
+    return;
+  }
 
+  // Menampilkan ringkasan daftar gitar agar pengguna dapat melihat ID yang tersedia
+  tampilkanRingkasanGitar();
 
+  // Validasi input ID target update tidak boleh kosong
+  let idTarget: string = "";
+  let inputIdValid: boolean = false;
 
+  while (!inputIdValid) {
+    const inputMentah: string = (
+      await tanya('Masukkan ID Gitar yang ingin diubah (atau ketik "0" untuk batal): ')
+    ).trim();
 
-// <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
-// [AKHIR SPACE KODE UPDATE]
-// <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+    if (inputMentah === "") {
+      console.log("[Error] ID gitar tidak boleh kosong!");
+    } else {
+      idTarget = inputMentah;
+      inputIdValid = true;
+    }
+  }
+
+  // Membatalkan proses jika pengguna mengetik 0
+  if (idTarget === "0") {
+    console.log("[Info] Proses ubah data gitar dibatalkan.");
+    return;
+  }
+
+  // Mencari posisi index gitar di dalam array daftarGitar
+  const indexTarget: number = cariIndexGitarById(idTarget);
+  const gitarTarget: Gitar | undefined = indexTarget !== -1 ? daftarGitar[indexTarget] : undefined;
+
+  if (indexTarget === -1 || gitarTarget === undefined) {
+    console.log(`\n[Info] Data gitar dengan ID "${idTarget.toUpperCase()}" tidak ditemukan!`);
+    console.log("Pastikan ID yang dimasukkan sesuai dengan daftar di katalog.");
+    return;
+  }
+
+  // Menampilkan data gitar saat ini sebelum diubah
+  console.log("\n----------------------------------------------------");
+  console.log("               DATA GITAR SAAT INI                  ");
+  console.log("----------------------------------------------------");
+  console.log(`ID Gitar          : ${gitarTarget.id}`);
+  console.log(`Nama Model        : ${gitarTarget.nama}`);
+  console.log(`Merek Pabrikan    : ${gitarTarget.merek}`);
+  console.log(`Kategori          : ${gitarTarget.kategori}`);
+  console.log(`Harga Satuan      : Rp${gitarTarget.harga.toLocaleString("id-ID")}`);
+  console.log(`Jumlah Stok       : ${gitarTarget.stok} unit`);
+  console.log(`Status Tersedia   : ${gitarTarget.tersedia ? "Tersedia" : "Habis"} (${gitarTarget.tersedia})`);
+  console.log("----------------------------------------------------");
+
+  // Menampilkan opsi bagian data yang ingin diubah
+  console.log("Pilih bagian data yang ingin diubah:");
+  console.log(" [1] Nama Model Gitar");
+  console.log(" [2] Merek Gitar");
+  console.log(" [3] Kategori Gitar");
+  console.log(" [4] Harga Satuan Gitar");
+  console.log(" [5] Jumlah Stok Gitar");
+  console.log(" [6] Ubah Semua Data Gitar");
+  console.log(" [0] Batal Ubah Data");
+  console.log("----------------------------------------------------");
+
+  let pilihanUpdate: string = "";
+  let pilihanValid: boolean = false;
+
+  while (!pilihanValid) {
+    const inputPilihan: string = (await tanya("Masukkan pilihan update [0-6]: ")).trim();
+    if (["0", "1", "2", "3", "4", "5", "6"].includes(inputPilihan)) {
+      pilihanUpdate = inputPilihan;
+      pilihanValid = true;
+    } else {
+      console.log("[Error] Pilihan tidak valid! Masukkan angka 0 sampai 6.");
+    }
+  }
+
+  if (pilihanUpdate === "0") {
+    console.log("[Info] Proses ubah data gitar dibatalkan.");
+    return;
+  }
+
+  // Helper lokal untuk meminta input nama baru
+  const inputNamaBaru = async (): Promise<string> => {
+    while (true) {
+      const nilai: string = (await tanya(`Masukkan Nama Model baru (${gitarTarget.nama}): `)).trim();
+      if (nilai !== "") return nilai;
+      console.log("[Error] Nama model gitar tidak boleh kosong!");
+    }
+  };
+
+  // Helper lokal untuk meminta input merek baru
+  const inputMerekBaru = async (): Promise<string> => {
+    while (true) {
+      const nilai: string = (await tanya(`Masukkan Merek baru (${gitarTarget.merek}): `)).trim();
+      if (nilai !== "") return nilai;
+      console.log("[Error] Merek gitar tidak boleh kosong!");
+    }
+  };
+
+  // Helper lokal untuk meminta input kategori baru
+  const inputKategoriBaru = async (): Promise<string> => {
+    while (true) {
+      console.log(`Kategori saat ini: ${gitarTarget.kategori}`);
+      console.log("Pilih Kategori Baru: [1] Akustik | [2] Elektrik | [3] Bass");
+      const pilih: string = (await tanya("Masukkan pilihan kategori (1-3): ")).trim();
+      if (pilih === "1") return "Akustik";
+      if (pilih === "2") return "Elektrik";
+      if (pilih === "3") return "Bass";
+      console.log("[Error] Pilihan kategori tidak valid! Masukkan angka 1, 2, atau 3.");
+    }
+  };
+
+  // Helper lokal untuk meminta input harga baru
+  const inputHargaBaru = async (): Promise<number> => {
+    while (true) {
+      const raw: string = (
+        await tanya(`Masukkan Harga Satuan baru (Rp${gitarTarget.harga.toLocaleString("id-ID")}): `)
+      ).trim();
+      if (raw === "") {
+        console.log("[Error] Harga gitar tidak boleh kosong!");
+        continue;
+      }
+      const angka: number = Number(raw);
+      if (!isNaN(angka) && angka > 0) return angka;
+      console.log("[Error] Harga harus berupa angka valid lebih dari 0!");
+    }
+  };
+
+  // Helper lokal untuk meminta input stok baru
+  const inputStokBaru = async (): Promise<number> => {
+    while (true) {
+      const raw: string = (await tanya(`Masukkan Jumlah Stok baru (${gitarTarget.stok} unit): `)).trim();
+      if (raw === "") {
+        console.log("[Error] Jumlah stok tidak boleh kosong!");
+        continue;
+      }
+      const angka: number = Number(raw);
+      if (!isNaN(angka) && Number.isInteger(angka) && angka >= 0) return angka;
+      console.log("[Error] Stok harus berupa bilangan bulat yang valid dan tidak negatif (minimal 0)!");
+    }
+  };
+
+  // Menerapkan perubahan sesuai pilihan pengguna
+  switch (pilihanUpdate) {
+    case "1":
+      gitarTarget.nama = await inputNamaBaru();
+      break;
+    case "2":
+      gitarTarget.merek = await inputMerekBaru();
+      break;
+    case "3":
+      gitarTarget.kategori = await inputKategoriBaru();
+      break;
+    case "4":
+      gitarTarget.harga = await inputHargaBaru();
+      break;
+    case "5": {
+      const stokBaru: number = await inputStokBaru();
+      gitarTarget.stok = stokBaru;
+      // Menyinkronkan status boolean tersedia secara otomatis berdasarkan jumlah stok terbaru
+      gitarTarget.tersedia = stokBaru > 0;
+      break;
+    }
+    case "6": {
+      gitarTarget.nama = await inputNamaBaru();
+      gitarTarget.merek = await inputMerekBaru();
+      gitarTarget.kategori = await inputKategoriBaru();
+      gitarTarget.harga = await inputHargaBaru();
+      const stokBaru: number = await inputStokBaru();
+      gitarTarget.stok = stokBaru;
+      gitarTarget.tersedia = stokBaru > 0;
+      break;
+    }
+  }
+
+  const totalNilaiAsetBaru: number = hitungTotalNilaiStok(gitarTarget.harga, gitarTarget.stok);
+
+  // Menampilkan konfirmasi keberhasilan update data
+  console.log(`\n[Sukses] Data gitar "${gitarTarget.id}" berhasil diperbarui!`);
+  console.log(`- ID Gitar        : ${gitarTarget.id}`);
+  console.log(`- Nama Model      : ${gitarTarget.nama}`);
+  console.log(`- Merek           : ${gitarTarget.merek}`);
+  console.log(`- Kategori        : ${gitarTarget.kategori}`);
+  console.log(`- Harga Satuan    : Rp${gitarTarget.harga.toLocaleString("id-ID")}`);
+  console.log(`- Jumlah Stok     : ${gitarTarget.stok} unit`);
+  console.log(`- Status Tersedia : ${gitarTarget.tersedia}`);
+  console.log(`- Total Nilai Aset: Rp${totalNilaiAsetBaru.toLocaleString("id-ID")}`);
+
+  tampilkanRingkasanGitar();
+}
 
 // ============================================================================
 // BAGIAN 6: FITUR UTAMA - DELETE (HAPUS DATA GITAR)
